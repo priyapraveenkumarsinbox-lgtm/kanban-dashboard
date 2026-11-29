@@ -8,21 +8,15 @@ pipeline {
             }
         }
 
-        stage('Build') {
+        stage('Build Docker Image') {
             steps {
-                echo 'Build started'
+                bat 'docker build -t kanban-dashboard:v1 .'
             }
         }
 
-        stage('Test') {
+        stage('Verify Docker Image') {
             steps {
-                echo 'Testing application'
-            }
-        }
-
-        stage('Deploy') {
-            steps {
-                echo 'Deployment completed'
+                bat 'docker images kanban-dashboard'
             }
         }
     }
