@@ -10,13 +10,13 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                bat 'docker build -t kanban-dashboard:v1 .'
+                bat '"C:\\Users\\Priyapraveen\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" build -t kanban-dashboard:v1 .'
             }
         }
 
         stage('Verify Docker Image') {
             steps {
-                bat 'docker images kanban-dashboard'
+                bat '"C:\\Users\\Priyapraveen\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" images kanban-dashboard'
             }
         }
     }
