@@ -21,14 +21,14 @@ pipeline {
 
         stage('Build Application') {
             steps {
-                sh 'npm run build'
+                bat 'npm run build'
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                sh 'docker build -t $IMAGE_NAME:$IMAGE_TAG .'
-                sh 'docker tag $IMAGE_NAME:$IMAGE_TAG $IMAGE_NAME:latest'
+                bat 'docker build -t $IMAGE_NAME:$IMAGE_TAG .'
+                bat 'docker tag $IMAGE_NAME:$IMAGE_TAG $IMAGE_NAME:latest'
             }
         }
 
@@ -39,9 +39,9 @@ pipeline {
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
-                    sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
-                    sh 'docker push $IMAGE_NAME:$IMAGE_TAG'
-                    sh 'docker push $IMAGE_NAME:latest'
+                    bat 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
+                    bat 'docker push $IMAGE_NAME:$IMAGE_TAG'
+                    bat 'docker push $IMAGE_NAME:latest'
                 }
             }
         }
@@ -49,7 +49,7 @@ pipeline {
         stage('Validation') {
             steps {
                 bat 'docker image inspect $IMAGE_NAME:$IMAGE_TAG'
-                sh 'docker run --rm--entrypoint sh $IMAGE_NAME:$IMAGE_TAG test -f /usr/share/nginx/html/index.html'
+                bat 'docker run --rm--entrypoint sh $IMAGE_NAME:$IMAGE_TAG test -f /usr/share/nginx/html/index.html'
             }
         }
     }
