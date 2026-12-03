@@ -48,7 +48,7 @@ pipeline {
 
         stage('Validation') {
             steps {
-                sh 'docker image inspect $IMAGE_NAME:$IMAGE_TAG'
+                bat 'docker image inspect $IMAGE_NAME:$IMAGE_TAG'
                 sh 'docker run --rm--entrypoint sh $IMAGE_NAME:$IMAGE_TAG test -f /usr/share/nginx/html/index.html'
             }
         }
