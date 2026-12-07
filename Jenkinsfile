@@ -75,7 +75,9 @@ pipeline {
 @echo off
 icacls "%EC2_KEY%" /inheritance:r
 if errorlevel 1 exit /b %errorlevel%
-icacls "%EC2_KEY%" /grant:r "%USERDOMAIN%\\%USERNAME%:(R)"
+for /f "tokens=2 delims=," %%S in ('whoami /user /fo csv /nh') do set "EC2_RUN_SID=%%~S"
+if not defined EC2_RUN_SID exit /b 1
+icacls "%EC2_KEY%" /grant:r "*%EC2_RUN_SID%:(R)"
 if errorlevel 1 exit /b %errorlevel%
 ssh -i "%EC2_KEY%" -o StrictHostKeyChecking=accept-new "%EC2_USER%@%EC2_HOST%" "docker pull %IMAGE_NAME%:%IMAGE_TAG% && (docker rm -f %CONTAINER_NAME% || true) && docker run -d --name %CONTAINER_NAME% --restart unless-stopped -p 80:8080 %IMAGE_NAME%:%IMAGE_TAG%"
 '''
