@@ -1,9 +1,15 @@
 pipeline {
     agent any
 
+    parameters {
+        string(name: 'EC2_HOST', defaultValue: '', description: 'Required: EC2 public IP address or DNS name')
+        string(name: 'EC2_USER', defaultValue: 'ubuntu', description: 'SSH user for the EC2 instance')
+    }
+
     environment {
         IMAGE_NAME = 'priyapraveen1916/kanban-dashboard'
         IMAGE_TAG = "${BUILD_NUMBER}"
+        CONTAINER_NAME = 'kanban-dashboard'
     }
 
     stages {
@@ -15,7 +21,7 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                sh 'npm ci'
+                bat 'npm ci'
             }
         }
 
@@ -27,8 +33,8 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                bat 'docker build -t $IMAGE_NAME:$IMAGE_TAG .'
-                bat 'docker tag $IMAGE_NAME:$IMAGE_TAG $IMAGE_NAME:latest'
+                bat 'docker build -t %IMAGE_NAME%:%IMAGE_TAG% .'
+                bat 'docker tag %IMAGE_NAME%:%IMAGE_TAG% %IMAGE_NAME%:latest'
             }
         }
 
@@ -39,17 +45,43 @@ pipeline {
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
-                    bat 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
-                    bat 'docker push $IMAGE_NAME:$IMAGE_TAG'
-                    bat 'docker push $IMAGE_NAME:latest'
+                    bat 'echo %DOCKER_PASS% | docker login -u %DOCKER_USER% --password-stdin'
+                    bat 'docker push %IMAGE_NAME%:%IMAGE_TAG%'
+                    bat 'docker push %IMAGE_NAME%:latest'
                 }
             }
         }
 
         stage('Validation') {
             steps {
-                bat 'docker image inspect $IMAGE_NAME:$IMAGE_TAG'
-                bat 'docker run --rm--entrypoint sh $IMAGE_NAME:$IMAGE_TAG test -f /usr/share/nginx/html/index.html'
+                bat 'docker image inspect %IMAGE_NAME%:%IMAGE_TAG%'
+                bat 'docker run --rm --entrypoint sh %IMAGE_NAME%:%IMAGE_TAG% -c "test -f /usr/share/nginx/html/index.html"'
+            }
+        }
+
+        stage('Deploy to EC2') {
+            steps {
+                script {
+                    if (!params.EC2_HOST?.trim()) {
+                        error('EC2_HOST is required. Enter the EC2 public IP address or DNS name when starting this build.')
+                    }
+                }
+
+                withCredentials([sshUserPrivateKey(
+                    credentialsId: 'ec2-ssh-key',
+                    keyFileVariable: 'EC2_KEY'
+                )]) {
+                    bat '''
+@echo off
+ssh -i "%EC2_KEY%" -o StrictHostKeyChecking=accept-new "%EC2_USER%@%EC2_HOST%" "docker pull %IMAGE_NAME%:%IMAGE_TAG% && (docker rm -f %CONTAINER_NAME% || true) && docker run -d --name %CONTAINER_NAME% --restart unless-stopped -p 80:8080 %IMAGE_NAME%:%IMAGE_TAG%"
+'''
+                }
+            }
+        }
+
+        stage('Deployment Health Check') {
+            steps {
+                bat 'curl.exe --fail --show-error --retry 12 --retry-delay 5 --retry-connrefused http://%EC2_HOST%/'
             }
         }
     }
