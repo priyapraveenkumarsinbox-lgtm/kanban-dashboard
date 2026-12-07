@@ -2,8 +2,8 @@ pipeline {
     agent any
 
     parameters {
-        string(name: 'EC2_HOST', defaultValue: '', description: 'Required: EC2 public IP address or DNS name')
-        string(name: 'EC2_USER', defaultValue: 'ubuntu', description: 'SSH user for the EC2 instance')
+        string(name: 'EC2_HOST', defaultValue: '13.202.245.117', description: 'EC2 public IP address or DNS name')
+        string(name: 'EC2_USER', defaultValue: 'ec2-user', description: 'SSH user for the EC2 instance')
     }
 
     environment {
